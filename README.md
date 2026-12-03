@@ -56,7 +56,7 @@ python unconditional/teacher_construct/prefix_tuning_prot.py \
   --config unconditional/teacher_construct/prefix_tuning_prot.yaml
 ```
 
-The input CSV files must contain the sequence column specified by `text_column`; the default is `sequence`. The output is a PEFT prefix adapter.
+Set `train_path` and `test_path` to your own CSV files containing the sequence column specified by `text_column`; the default is `sequence`. The output is a PEFT prefix adapter.
 
 ## ProLLaMA LoRA Teacher Construction
 
@@ -72,7 +72,7 @@ Run:
 bash conditional/teacher_construct/scripts/run_it_lora_multigpu.sh
 ```
 
-The training data should be instruction JSON/JSONL with `instruction`, `input`, and `output` fields. The output is a ProLLaMA LoRA adapter.
+Set `TRAIN_FILE` and `VALIDATION_FILE` to your own instruction JSON/JSONL files with `instruction`, `input`, and `output` fields. The output is a ProLLaMA LoRA adapter.
 
 ## ProtGPT2 Generalized ProteinOPD
 
