@@ -6,8 +6,8 @@ Project page: [https://thu-ai4s.github.io/ProteinOPD/](https://thu-ai4s.github.i
 
 ProteinOPD currently contains two training and generation tracks:
 
-- `unconditional`: ProtGPT2 prefix-tuning teacher construction, ProtGPT2 geometric ProteinOPD training, and unconditional generation.
-- `conditional`: ProLLaMA LoRA instruction-tuning teacher construction, ProLLaMA geometric ProteinOPD training, and conditional generation.
+- `unconditional`: ProtGPT2 prefix-tuning teacher construction, ProteinOPD training, and unconditional generation.
+- `conditional`: ProLLaMA LoRA instruction-tuning teacher construction, ProteinOPD training, and conditional generation.
 
 ## Pipeline
 
