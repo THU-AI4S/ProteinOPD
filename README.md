@@ -80,31 +80,14 @@ python unconditional/generate/generate.py \
   --output_json_path outputs/unconditional_generate.json
 ```
 
-Results are saved to `outputs/unconditional_generate.json`; each record contains the generated protein sequence in `response#1`.
-
-To generate with a preference-specific teacher, download its adapter first:
-
-```bash
-for objective in fold thermo sol; do
-  mkdir -p "checkpoints/ProteinOPD/teachers/$objective"
-  for file in adapter_config.json adapter_model.safetensors; do
-    curl --fail --location --retry 3 \
-      "https://huggingface.co/purilion/ProteinOPD/resolve/main/teachers/$objective/$file" \
-      --output "checkpoints/ProteinOPD/teachers/$objective/$file"
-  done
-done
-```
-
-Then reuse the generation command with `--adapter_path checkpoints/ProteinOPD/teachers/thermo`, `checkpoints/ProteinOPD/teachers/sol`, or `checkpoints/ProteinOPD/teachers/fold`. Set a different `--output_json_path` to retain each model's results.
-
-For conditional generation with your own ProLLaMA adapter, use [the conditional inference script](conditional/generate/generate.py) and set the model, adapter, and superfamily in [its configuration](conditional/generate/generate.yaml).
+To use another checkpoint, download it from **Model Weights** and replace `--adapter_path` with its local path.
 
 <details>
-<summary><strong>Training</strong> — prepare preference-specific teachers, then run OPD</summary>
+<summary><strong>Training</strong></summary>
 
 #### 1. Prepare the preference data
 
-Provide your own preference-filtered training and held-out validation data for thermostability (`thermo`) and solubility (`sol`) in the following layout:
+Provide your own preference-filtered training and held-out validation data in the following layout:
 
 ```text
 data/
@@ -116,159 +99,56 @@ data/
     └── test.csv
 ```
 
-Each CSV must contain a `sequence` column with one amino-acid sequence per row. Additional columns may be retained. Keep your original train/test split; `test.csv` is used for validation and early stopping by the teacher training script. The thermo and sol datasets should contain sequences selected for their respective target properties. These files must be supplied before teacher fine-tuning; inference only needs the released weights.
-
 #### 2. Fine-tune the teachers
 
-First complete the base-model and teacher-adapter downloads in **Inference**. This example fine-tunes the thermo and sol teachers on your data and reuses the released foldability teacher for three-objective OPD.
-
-Create separate training configurations from the existing template:
+Copy the [teacher configuration](unconditional/teacher_construct/prefix_tuning_prot.yaml) for each objective:
 
 ```bash
-python - <<'PY'
-import csv
-from pathlib import Path
-import yaml
+mkdir -p outputs/configs
+cp unconditional/teacher_construct/prefix_tuning_prot.yaml outputs/configs/teacher_thermo.yaml
+cp unconditional/teacher_construct/prefix_tuning_prot.yaml outputs/configs/teacher_sol.yaml
+```
 
-root = Path.cwd()
-base = root / "checkpoints/ProtGPT2"
-template = yaml.safe_load(
-    (root / "unconditional/teacher_construct/prefix_tuning_prot.yaml").read_text()
-)
-config_dir = root / "outputs/configs"
-config_dir.mkdir(parents=True, exist_ok=True)
+In both configs, set `model_name_or_path` and `tokenizer_name_or_path` to `checkpoints/ProtGPT2`, then update:
 
-for objective in ("thermo", "sol"):
-    splits = {split: root / "data" / objective / f"{split}.csv"
-              for split in ("train", "test")}
-    for path in splits.values():
-        with path.open(newline="") as handle:
-            reader = csv.DictReader(handle)
-            if "sequence" not in (reader.fieldnames or []):
-                raise ValueError(f"Missing sequence column: {path}")
-            if not any(row["sequence"].strip() for row in reader):
-                raise ValueError(f"No protein sequences: {path}")
-    config = dict(template)
-    config.update(
-        model_name_or_path=str(base),
-        tokenizer_name_or_path=str(base),
-        train_path=str(splits["train"]),
-        test_path=str(splits["test"]),
-        text_column="sequence",
-        dataset_name=objective,
-        output_dir=str(root / "outputs/teachers" / objective),
-        log_dir=str(root / "outputs/logs" / objective),
-        run_dir=str(root / "outputs/runs" / objective),
-    )
-    path = config_dir / f"teacher_{objective}.yaml"
-    path.write_text(yaml.safe_dump(config, sort_keys=False))
-    print(path)
-PY
+| Config | `train_path` | `test_path` | `output_dir` |
+| --- | --- | --- | --- |
+| `teacher_thermo.yaml` | `data/thermo/train.csv` | `data/thermo/test.csv` | `outputs/teachers/thermo` |
+| `teacher_sol.yaml` | `data/sol/train.csv` | `data/sol/test.csv` | `outputs/teachers/sol` |
 
+```bash
 WANDB_MODE=disabled python unconditional/teacher_construct/prefix_tuning_prot.py \
   --config outputs/configs/teacher_thermo.yaml
 WANDB_MODE=disabled python unconditional/teacher_construct/prefix_tuning_prot.py \
   --config outputs/configs/teacher_sol.yaml
 ```
 
-The template uses 100 virtual tokens, 50 epochs, and validation-based early stopping. Adjust the generated configs for your hardware and data. Each run saves the final selected prefix adapter in a `prefix_*` subdirectory of its output directory.
+#### 3. Run OPD
 
-#### 3. Configure the teachers and run OPD
-
-Resolve the trained adapter directories and combine them with the released foldability teacher. The weights below follow the existing configuration: foldability `0.3`, thermostability `0.45`, and solubility `0.25`.
-
-```bash
-python - <<'PY'
-from pathlib import Path
-import yaml
-
-root = Path.cwd()
-
-def trained_adapter(objective):
-    output = root / "outputs/teachers" / objective
-    candidates = [path.parent for path in output.glob("prefix_*/adapter_config.json")
-                  if not path.parent.name.endswith("_best_tmp")]
-    if len(candidates) != 1:
-        raise ValueError(f"Expected one final adapter under {output}, found {candidates}")
-    return candidates[0]
-
-paths = {
-    "fold": root / "checkpoints/ProteinOPD/teachers/fold",
-    "thermo": trained_adapter("thermo"),
-    "sol": trained_adapter("sol"),
-}
-teachers = []
-for name, weight in (("fold", 0.3), ("thermo", 0.45), ("sol", 0.25)):
-    adapter = paths[name]
-    for filename in ("adapter_config.json", "adapter_model.safetensors"):
-        if not (adapter / filename).is_file():
-            raise FileNotFoundError(adapter / filename)
-    teachers.append(dict(name=name, adapter_path=str(adapter), weight=weight, temperature=0.7))
-
-config = dict(
-    log_teacher_entropy=False,
-    teacher_backbone_path=str(root / "checkpoints/ProtGPT2"),
-    teachers=teachers,
-)
-path = root / "outputs/configs/teachers.yaml"
-path.parent.mkdir(parents=True, exist_ok=True)
-path.write_text(yaml.safe_dump(config, sort_keys=False))
-print(path)
-PY
-```
-
-Run generalized OPD on a single GPU with BF16 support:
+Set the backbone and at least two teacher checkpoints in [teachers.yaml](unconditional/proteinopd/configs/teachers.yaml). Each `adapter_path` should point to the final `prefix_*` directory containing `adapter_config.json`.
 
 ```bash
 WANDB_MODE=disabled python unconditional/proteinopd/protein_opd_train.py \
   --student_model_name_or_path checkpoints/ProtGPT2 \
-  --teacher_config_path outputs/configs/teachers.yaml \
+  --teacher_config_path unconditional/proteinopd/configs/teachers.yaml \
   --num_train_samples 16384 \
-  --prompt_mode unconditional \
   --max_new_tokens 512 \
-  --temperature 1.0 \
-  --repetition_penalty 1.2 \
   --top_p 0.95 \
   --top_k 500 \
-  --beta 0.5 \
-  --top_k_loss 0 \
-  --useloss jsd \
-  --student_tune_mode lora \
   --lora_r 64 \
   --lora_alpha 128 \
-  --lora_dropout 0.05 \
-  --lora_target_modules c_attn c_proj c_fc \
   --per_device_train_batch_size 1 \
   --gradient_accumulation_steps 16 \
-  --learning_rate 2e-5 \
-  --num_train_epochs 1.0 \
-  --warmup_ratio 0.1 \
-  --logging_steps 1 \
   --save_steps 100 \
-  --sample \
-  --sample_steps 100 \
-  --sample_num_sequences 10 \
-  --sample_temperature 0.7 \
-  --sample_batch_size 1 \
   --bf16 \
   --report_to none \
   --output_dir outputs/proteinopd
 ```
 
-On GPUs without BF16 support, replace `--bf16` with `--fp16`. OPD samples trajectories from the student online; it does not read the teacher-training CSVs. The resulting LoRA adapter is saved to `outputs/proteinopd`, and can be used with the **Inference** command by setting `--adapter_path outputs/proteinopd`.
-
-For two-GPU training, use [the existing DDP launcher](unconditional/proteinopd/scripts/run_protein_opd_ddp.sh). Set `--student_model_name_or_path` to your downloaded ProtGPT2 directory, `--teacher_config_path` to the generated `outputs/configs/teachers.yaml`, and `--report_to none` before running:
+For two-GPU training, update the student model path and reporting options in the [DDP launcher](unconditional/proteinopd/scripts/run_protein_opd_ddp.sh), then run:
 
 ```bash
 WANDB_MODE=disabled bash unconditional/proteinopd/scripts/run_protein_opd_ddp.sh
 ```
-
-The launcher uses two processes and BF16 through [the Accelerate configuration](unconditional/proteinopd/accelerate_ddp.yaml); adjust precision and batch size for your GPUs.
-
-For the conditional track, the existing entry points are:
-
-- [ProLLaMA teacher fine-tuning](conditional/teacher_construct/scripts/run_it_lora_multigpu.sh): set the local backbone, train/validation instruction files (`instruction`, `input`, `output`), output directory, and GPU IDs.
-- [Conditional OPD configuration](conditional/proteinopd/configs/prollama_protein_opd_example.yaml) and [launcher](conditional/proteinopd/scripts/run_prollama_protein_opd_ddp.sh): set the local student/teacher paths and GPU IDs.
-- [Conditional inference](conditional/generate/generate.py) and [configuration](conditional/generate/generate.yaml): set the model, adapter, and target superfamily.
 
 </details>
