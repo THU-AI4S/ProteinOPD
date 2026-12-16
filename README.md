@@ -31,14 +31,6 @@ python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/
 python -m pip install -r requirements.txt
 ```
 
-Check the installation:
-
-```bash
-python -c "import torch, transformers, datasets, peft, accelerate, yaml; print('PyTorch:', torch.__version__, '| CUDA available:', torch.cuda.is_available())"
-```
-
-Run all examples below from the repository root. Unconditional inference also supports CPU execution, which is slower; install the appropriate [PyTorch CPU wheel](https://pytorch.org/get-started/previous-versions/) for your platform in place of the CUDA wheel.
-
 ### Model Weights
 
 The released unconditional models use ProtGPT2 as their shared backbone. **Each adapter requires the ProtGPT2 base model and tokenizer; an adapter alone is not a complete model.**
