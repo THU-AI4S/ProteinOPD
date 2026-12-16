@@ -1,11 +1,9 @@
 # **ProteinOPD: Towards Effective and Efficient Preference Alignment for Protein Design**
 
-Yulin Zhang<sup>1,†</sup>, He Cao<sup>2,†</sup>, Zihao Jiang<sup>1</sup>, Chenyi Zi<sup>3</sup>, Zhipeng Zhou<sup>4</sup>, Zijing Liu<sup>2</sup>, Yu Li<sup>2</sup>, Jia Li<sup>3</sup>, Ziqi Gao<sup>1,*</sup>
+Yulin Zhang<sup>1</sup>, He Cao<sup>2</sup>, Zihao Jiang<sup>1</sup>, Chenyi Zi<sup>3</sup>, Zhipeng Zhou<sup>4</sup>, Zijing Liu<sup>2</sup>, Yu Li<sup>2</sup>, Jia Li<sup>3</sup>, Ziqi Gao<sup>1</sup>
 
 <sup>1</sup> Tsinghua University · <sup>2</sup> International Digital Economy Academy<br>
 <sup>3</sup> Hong Kong University of Science and Technology (Guangzhou) · <sup>4</sup> Nanyang Technological University
-
-<sup>†</sup> Equal contributions · <sup>*</sup> Corresponding author: [Ziqi Gao](mailto:ziqigao@sz.tsinghua.edu.cn)
 
 **[arXiv](https://arxiv.org/abs/2605.10189) · [Hugging Face Models](https://huggingface.co/purilion/ProteinOPD) · [Project Page](https://thu-ai4s.github.io/ProteinOPD/)**
 
