@@ -1,11 +1,33 @@
-# **ProteinOPD: Towards Effective and Efficient Preference Alignment for Protein Design**
+<div align="center">
 
-Yulin Zhang<sup>1</sup>, He Cao<sup>2</sup>, Zihao Jiang<sup>1</sup>, Chenyi Zi<sup>3</sup>, Zhipeng Zhou<sup>4</sup>, Zijing Liu<sup>2</sup>, Yu Li<sup>2</sup>, Jia Li<sup>3</sup>, Ziqi Gao<sup>1</sup>
+<h1>ProteinOPD: Towards Effective and Efficient<br>Preference Alignment for Protein Design</h1>
 
-<sup>1</sup> Tsinghua University · <sup>2</sup> International Digital Economy Academy<br>
-<sup>3</sup> Hong Kong University of Science and Technology (Guangzhou) · <sup>4</sup> Nanyang Technological University
+<p>
+  Yulin Zhang<sup>1</sup>,&nbsp;
+  He Cao<sup>2</sup>,&nbsp;
+  Zihao Jiang<sup>1</sup>,&nbsp;
+  Chenyi Zi<sup>3</sup>,&nbsp;
+  Zhipeng Zhou<sup>4</sup>,<br>
+  Zijing Liu<sup>2</sup>,&nbsp;
+  Yu Li<sup>2</sup>,&nbsp;
+  Jia Li<sup>3</sup>,&nbsp;
+  Ziqi Gao<sup>1</sup>
+</p>
 
-**[arXiv](https://arxiv.org/abs/2605.10189) · [Hugging Face Models](https://huggingface.co/purilion/ProteinOPD) · [Project Page](https://thu-ai4s.github.io/ProteinOPD/)**
+<p>
+  <sup>1</sup> Tsinghua University &nbsp;&nbsp;
+  <sup>2</sup> International Digital Economy Academy<br>
+  <sup>3</sup> Hong Kong University of Science and Technology (Guangzhou) &nbsp;&nbsp;
+  <sup>4</sup> Nanyang Technological University
+</p>
+
+<p>
+  <a href="https://arxiv.org/abs/2605.10189"><img src="images/badges/paper-arxiv.svg" alt="Paper: arXiv"></a>
+  <a href="https://huggingface.co/purilion/ProteinOPD"><img src="images/badges/model-huggingface.svg" alt="Model: Hugging Face"></a>
+  <a href="https://thu-ai4s.github.io/ProteinOPD/"><img src="images/badges/project-page.svg" alt="Project Page"></a>
+</p>
+
+</div>
 
 ![ProteinOPD framework: teacher model construction, standard OPD, and generalized OPD.](images/pipeline.png)
 
