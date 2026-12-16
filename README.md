@@ -80,7 +80,7 @@ python unconditional/generate/generate.py \
   --output_json_path outputs/unconditional_generate.json
 ```
 
-The script selects CUDA when available and otherwise uses CPU. Results are saved to `outputs/unconditional_generate.json`; each record contains the generated protein sequence in `response#1`.
+Results are saved to `outputs/unconditional_generate.json`; each record contains the generated protein sequence in `response#1`.
 
 To generate with a preference-specific teacher, download its adapter first:
 
